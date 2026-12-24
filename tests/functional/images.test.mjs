@@ -4,13 +4,13 @@ import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
 import { optimizeSite } from '../../scripts/optimize-site.mjs';
-import { load } from 'cheerio';
+import { parsePage, select } from '../../scripts/dom.mjs';
 import { animatedGif, makeSite, noise, page, srcsetUrls } from '../helpers/fixtures.mjs';
 
 let site;
 afterEach(() => site?.cleanup());
 
-const firstImage = async (name = 'index.html') => load(await site.read(name))('img')[0].attribs;
+const firstImage = async (name = 'index.html') => select('img', parsePage(await site.read(name)))[0].attribs;
 const fileAt = (url) => path.join(site.siteDir, decodeURI(url));
 
 describe('optimizeSite', () => {

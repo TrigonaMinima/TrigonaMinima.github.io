@@ -2,19 +2,20 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { config } from '../../scripts/config.mjs';
+import { select, textContent } from '../../scripts/dom.mjs';
 import { localPath } from '../../scripts/markup.mjs';
 import { srcsetUrls } from '../helpers/fixtures.mjs';
 import { builtPage, pages } from '../helpers/built-site.mjs';
 
 const names = (list) => list.map((p) => p.name);
-const accessibleName = ($, el) =>
-  ($(el).attr('aria-label') || $(el).text() || $(el).find('img').attr('alt') || '').trim();
-const hasMath = (p) => /\\\(|\\\[/.test(p.$('#main-content').text());
+const accessibleName = (el) =>
+  (el.attribs['aria-label'] || textContent(el) || select('img', el)[0]?.attribs.alt || '').trim();
+const hasMath = (p) => /\\\(|\\\[/.test(textContent(p.$('#main-content')));
 const loadsMathJax = (p) => p.$('script[src*="mathjax" i]').length > 0;
 
 describe('built pages', () => {
   it('should_declare_a_language', () => {
-    expect(names(pages.filter((p) => p.$('html').attr('lang') !== 'en'))).toEqual([]);
+    expect(names(pages.filter((p) => p.$('html')[0]?.attribs.lang !== 'en'))).toEqual([]);
   });
 
   it('should_have_one_main_landmark', () => {
@@ -23,13 +24,13 @@ describe('built pages', () => {
 
   it('should_name_every_header_and_footer_link', () => {
     const bad = pages.flatMap((p) =>
-      p.$('.site-header a, .site-footer a').toArray().filter((a) => !accessibleName(p.$, a)).map((a) => `${p.name} ${a.attribs.href}`),
+      p.$('.site-header a, .site-footer a').filter((a) => !accessibleName(a)).map((a) => `${p.name} ${a.attribs.href}`),
     );
     expect(bad).toEqual([]);
   });
 
   it('should_use_the_live_host_in_canonical_links', () => {
-    const bad = pages.filter((p) => !p.$('link[rel=canonical]').attr('href')?.startsWith('https://shivamrana.me/'));
+    const bad = pages.filter((p) => !p.$('link[rel=canonical]')[0]?.attribs.href?.startsWith('https://shivamrana.me/'));
     expect(names(bad)).toEqual([]);
   });
 
@@ -59,20 +60,20 @@ describe('built pages', () => {
   });
 
   it('should_preload_the_body_font_from_this_site', () => {
-    const hrefs = new Set(pages.map((p) => p.$('link[rel=preload][as=font]').attr('href')));
+    const hrefs = new Set(pages.map((p) => p.$('link[rel=preload][as=font]')[0]?.attribs.href));
     expect([...hrefs].map((h) => h && existsSync(path.join(config.siteDir, h)))).toEqual([true]);
   });
 
   it('should_give_every_image_dimensions', () => {
     const bad = pages.flatMap((p) =>
-      p.$('img').toArray().filter((i) => !(+i.attribs.width > 0 && +i.attribs.height > 0)).map((i) => `${p.name} ${i.attribs.src}`),
+      p.$('img').filter((i) => !(+i.attribs.width > 0 && +i.attribs.height > 0)).map((i) => `${p.name} ${i.attribs.src}`),
     );
     expect(bad).toEqual([]);
   });
 
   it('should_only_reference_image_files_that_exist', () => {
     const urls = pages.flatMap((p) =>
-      p.$('img').toArray().flatMap((i) => [i.attribs.src, ...srcsetUrls(i.attribs.srcset)]),
+      p.$('img').flatMap((i) => [i.attribs.src, ...srcsetUrls(i.attribs.srcset)]),
     );
     const missing = urls.map(localPath).filter((file) => file && !existsSync(path.join(config.siteDir, file)));
     expect(missing).toEqual([]);

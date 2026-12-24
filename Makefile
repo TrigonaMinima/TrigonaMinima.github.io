@@ -7,7 +7,7 @@ VITEST := npx vitest run --config tests/vitest.config.mjs
 # Playwright needs the port before the server starts.
 FREE_PORT = $(shell node -e "const s=require('net').createServer().listen(0,()=>{console.log(s.address().port);s.close()})")
 
-.PHONY: install serve build preview lint typecheck test test-chaos test-e2e test-mutation test-all psi
+.PHONY: install serve build preview lint typecheck test test-chaos test-e2e test-mutation audit test-all psi
 
 install:       ## Install Ruby and Node packages
 	bundle install
@@ -41,7 +41,10 @@ test-e2e: build
 test-mutation:
 	npx stryker run tests/stryker.config.mjs
 
-test-all: test test-chaos test-e2e test-mutation
+audit:         ## Check the npm lockfile for known vulnerabilities (needs osv-scanner)
+	osv-scanner scan source --lockfile package-lock.json
+
+test-all: audit test test-chaos test-e2e test-mutation
 
 psi: build     ## Run Lighthouse on the budget pages and check the budgets
 	node scripts/lighthouse.mjs

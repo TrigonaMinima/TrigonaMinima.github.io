@@ -1,6 +1,6 @@
 // Pure HTML work: find the images of a page, and rewrite their tags.
-import { load } from 'cheerio';
 import { config } from './config.mjs';
+import { matches, parsePage, parsePart, removeElement, select, textContent } from './dom.mjs';
 
 /**
  * @typedef {{ url: string, width: number }} Variant
@@ -49,26 +49,23 @@ export function sizesFor({ columns, width }) {
   return `(max-width: ${shown + pagePadding}px) 100vw, ${shown}px`;
 }
 
-/** @param {string} html */
-const parse = (html) => load(html, { sourceCodeLocationInfo: true });
-
 /**
  * The local images of a page that are not optimized yet.
  * @param {string} html
  * @returns {Map<string, { lightbox: boolean }>}
  */
 export function collectImages(html) {
-  const $ = parse(html);
+  const root = parsePage(html);
   /** @type {Map<string, { lightbox: boolean }>} */
   const found = new Map();
-  $(PENDING_IMAGE).each((_, el) => {
+  for (const el of select(PENDING_IMAGE, root)) {
     const file = localPath(el.attribs.src);
     if (file && !found.has(file)) found.set(file, { lightbox: false });
-  });
-  $(PENDING_LINK).each((_, el) => {
+  }
+  for (const el of select(PENDING_LINK, root)) {
     const file = localPath(el.attribs.href);
     if (file) found.set(file, { lightbox: true });
-  });
+  }
   return found;
 }
 
@@ -112,21 +109,31 @@ function sizeImage(attribs, info, columns) {
 }
 
 /**
+ * How many images share a row. 0 outside a figure.
+ * @param {import('./dom.mjs').Element} image
+ */
+function columnsOf(image) {
+  if (!matches(image, 'figure *')) return 0;
+  if (matches(image, 'figure.third *')) return 3;
+  return matches(image, 'figure.half *') ? 2 : 1;
+}
+
+/**
  * The first image of the post, if it is near the top. It is then likely the largest element on the first screen.
- * @param {import('cheerio').CheerioAPI} $
+ * @param {import('./dom.mjs').ParentNode} root
  * @param {string} html
  */
-function earlyImage($, html) {
-  const image = $('.post-content img').first();
-  const post = $('.post-content').has('img').get(0);
+function earlyImage(root, html) {
+  const [image] = select('.post-content img', root);
+  const [post] = select('.post-content:has(img)', root);
   const at = post?.sourceCodeLocation;
   const start = at && 'startTag' in at ? at.startTag?.endOffset : undefined;
-  const end = image.get(0)?.sourceCodeLocation?.startOffset;
+  const end = image?.sourceCodeLocation?.startOffset;
   if (start === undefined || end === undefined) return undefined;
-  const before = load(html.slice(start, end), null, false);
-  before('style, script').remove();
-  const text = before.root().text().replace(/\s+/g, ' ').trim();
-  return text.length <= config.images.eagerTextLimit ? image.get(0) : undefined;
+  const before = parsePart(html.slice(start, end));
+  select('style, script', before).forEach(removeElement);
+  const text = textContent(before).replace(/\s+/g, ' ').trim();
+  return text.length <= config.images.eagerTextLimit ? image : undefined;
 }
 
 /**
@@ -135,19 +142,17 @@ function earlyImage($, html) {
  * @param {Map<string, ImageInfo>} infos
  */
 export function rewritePage(html, infos) {
-  const $ = parse(html);
+  const root = parsePage(html);
   /** @type {Edit[]} */
   const edits = [];
 
-  const early = earlyImage($, html);
-  $(PENDING_IMAGE).each((_, el) => {
+  const early = earlyImage(root, html);
+  for (const el of select(PENDING_IMAGE, root)) {
     const file = localPath(el.attribs.src);
     const info = file && infos.get(file);
-    if (!info) return;
+    if (!info) continue;
     const attribs = { ...el.attribs };
-    const figure = $(el).closest('figure');
-    const columns = figure.length === 0 ? 0 : figure.is('.third') ? 3 : figure.is('.half') ? 2 : 1;
-    sizeImage(attribs, info, columns);
+    sizeImage(attribs, info, columnsOf(el));
 
     delete attribs.loading;
     delete attribs.decoding;
@@ -158,17 +163,17 @@ export function rewritePage(html, infos) {
     );
     const at = el.sourceCodeLocation;
     if (at) edits.push({ start: at.startOffset, end: at.endOffset, text: openTag('img', attribs) });
-  });
+  }
 
-  $(PENDING_LINK).each((_, el) => {
+  for (const el of select(PENDING_LINK, root)) {
     const file = localPath(el.attribs.href);
     const info = file && infos.get(file);
     const at = el.sourceCodeLocation?.startTag;
-    if (!info || !at) return;
+    if (!info || !at) continue;
     const { url, width, height } = info.full;
     const attribs = { ...el.attribs, href: url, 'data-pswp-width': String(width), 'data-pswp-height': String(height) };
     edits.push({ start: at.startOffset, end: at.endOffset, text: openTag('a', attribs) });
-  });
+  }
 
   // From the end, so that earlier offsets stay correct.
   return edits

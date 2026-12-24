@@ -1,8 +1,8 @@
 import * as fc from 'fast-check';
-import { load } from 'cheerio';
 import { describe, expect, it } from 'vitest';
 import { collectImages, localPath, rewritePage, sizesFor, targetWidths } from '../../scripts/markup.mjs';
 import { config } from '../../scripts/config.mjs';
+import { parsePage, select } from '../../scripts/dom.mjs';
 import { page } from '../helpers/fixtures.mjs';
 
 const photo = {
@@ -20,10 +20,9 @@ const infos = new Map([
   ['/assets/a.jpg', photo],
   ['/assets/b.svg', { url: '/assets/b.svg', width: 300, height: 150, variants: [], full: { url: '/assets/b.svg', width: 300, height: 150 } }],
 ]);
-const images = (html) => {
-  const $ = load(rewritePage(html, infos));
-  return $('img').toArray().map((el) => el.attribs);
-};
+const rewritten = (selector, html) =>
+  select(selector, parsePage(rewritePage(html, infos))).map((el) => el.attribs);
+const images = (html) => rewritten('img', html);
 
 describe('localPath', () => {
   it.each([
@@ -164,7 +163,7 @@ describe('rewritePage', () => {
 
   it('should_give_the_lightbox_link_real_dimensions', () => {
     const html = page('<figure class="single-image-popup"><a href="/assets/a.jpg"><img src="/assets/a.jpg"></a></figure>');
-    const link = load(rewritePage(html, infos))('a')[0].attribs;
+    const [link] = rewritten('a', html);
     expect(link).toEqual({ href: '/assets/a-1200.webp', 'data-pswp-width': '1200', 'data-pswp-height': '600' });
   });
 

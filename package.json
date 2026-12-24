@@ -6,7 +6,10 @@
     "node": ">=22"
   },
   "dependencies": {
-    "cheerio": "1.2.0",
+    "css-select": "7.0.0",
+    "domutils": "4.1.2",
+    "parse5": "8.1.1",
+    "parse5-htmlparser2-tree-adapter": "8.0.2",
     "sharp": "0.35.6"
   },
   "devDependencies": {
@@ -17,12 +20,19 @@
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "axe-core": "4.14.1",
+    "domhandler": "6.0.1",
     "eslint": "10.17.0",
     "fast-check": "5.0.1",
     "globals": "17.15.1",
-    "lighthouse": "12.8.2",
+    "lighthouse": "13.9.1",
     "photoswipe": "5.4.4",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@stryker-mutator/core": {
+      "minimatch": "^11.0.22",
+      "qs": "^6.16.1"
+    }
   }
 }
