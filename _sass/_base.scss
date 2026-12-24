@@ -289,6 +289,20 @@ a {
     }
 }
 
+// In dark mode the link color is too close to the text color. Post lists, menus and icons are not running text.
+html[data-theme="dark"] {
+    p a,
+    li a,
+    h2 a,
+    h3 a,
+    h4 a,
+    #gr_quote_body a {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.15em;
+    }
+}
+
 
 
 /**

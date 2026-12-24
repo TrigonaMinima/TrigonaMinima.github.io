@@ -1,4 +1,6 @@
+import { globSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { config } from '../../scripts/config.mjs';
 
 // The widget and analytics are third-party. Tests must not call them.
 test.beforeEach(async ({ page }) => {
@@ -135,4 +137,35 @@ test('a linked figure image is never enlarged', async ({ page }) => {
   await page.goto('/2023/11/bipartite-viz/');
   const enlarged = await page.locator('figure > a > img').evaluateAll((all) => all.filter((i) => i.getBoundingClientRect().width > +i.getAttribute('width')).length);
   expect(enlarged).toBe(0);
+});
+
+// Dark links are too close in color to the text around them, so they need an underline.
+const QUOTE = `document.getElementById('gr_quote_body').innerHTML = '“A quote.” —<a href="https://www.goodreads.com/">An Author</a>'`;
+
+test('links stand out from the text around them on every page in dark mode', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.route(/goodreads\.com\/quotes/, (route) => route.fulfill({ contentType: 'text/javascript', body: QUOTE }));
+  const pages = globSync('**/index.html', { cwd: config.siteDir }).map((file) => `/${file.replace(/index\.html$/, '')}`);
+  const bad = [];
+  for (const url of pages) {
+    await page.goto(url);
+    await expect(page.locator('#gr_quote_body a')).toBeAttached();
+    await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+    const links = await page.evaluate(async () => {
+      document.querySelectorAll('details').forEach((d) => { d.open = true; }); // axe skips hidden links
+      const { violations } = await globalThis.axe.run({ runOnly: ['link-in-text-block'] });
+      return violations.flatMap((v) => v.nodes.map((n) => n.html.slice(0, 90)));
+    });
+    bad.push(...links.map((link) => `${url} ${link}`));
+  }
+  expect(pages.length).toBeGreaterThan(50);
+  expect(bad).toEqual([]);
+});
+
+test('post titles on the home page have no underline in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const title = page.locator(`main a[href*="${OOTY}"]`).first();
+  expect(await title.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
 });
