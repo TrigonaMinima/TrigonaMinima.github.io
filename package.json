@@ -20,7 +20,7 @@
     "eslint": "10.17.0",
     "fast-check": "5.0.1",
     "globals": "17.15.1",
-    "lighthouse": "12.8.2",
+    "lighthouse": "13.9.1",
     "photoswipe": "5.4.4",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
