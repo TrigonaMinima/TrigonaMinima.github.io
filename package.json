@@ -1,0 +1,27 @@
+{
+  "name": "playground-blog-tools",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "cheerio": "1.2.0",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "fast-check": "5.0.1",
+    "globals": "17.15.1",
+    "lighthouse": "12.8.2",
+    "photoswipe": "5.4.4",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

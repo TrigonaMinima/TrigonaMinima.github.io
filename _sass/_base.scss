@@ -112,6 +112,7 @@ details,
  */
 img {
     max-width: 100%;
+    height: auto; // keeps proportions when the tag has width and height
     vertical-align: middle;
 }
 
@@ -136,15 +137,21 @@ figure {
         margin-bottom: 1em;
     }
 
-    img {
+    // Not for a single linked image: there, the width attribute keeps small images at their own size.
+    >img,
+    &.half >a >img,
+    &.third >a >img {
         width: 100%;
+    }
+
+    img {
         border-radius: $border-radius;
-        -webkit-transition: $global-transition;
-        transition: $global-transition;
+        transition: transform 0.2s ease-in-out, opacity 0.2s ease-in-out; // never the size, which moves the page
     }
 
     >a {
         display: block;
+        width: 100%; // without it, the link shrinks to nothing until its image loads
     }
 
     &.half {
@@ -184,6 +191,7 @@ figcaption {
     font-size: $small-font-size;
 
     a {
+        text-decoration: underline; // the link color is too close to the caption gray
         -webkit-transition: $global-transition;
         transition: $global-transition;
 

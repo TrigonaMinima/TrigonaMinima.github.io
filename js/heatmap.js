@@ -32,75 +32,58 @@ var data = Object.keys(counts).map(function (ym) {
     };
 });
 
-var dataMax = d3.max(data, d => d.value);
+var dataMax = Math.max.apply(null, data.map(function (d) { return d.value; }));
 
-var svg = d3.select(".heatmap")
-    .append("svg")
-    .classed("d3-svg-container", true)
-    .attr("preserveAspectRatio", "xMinYMin meet")
-    .attr("viewBox", "0 0 " + w + " " + h)
-    .classed("svg-content-responsive", true)
-    .append("g")
-    .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
-
-svg.selectAll(".year")
-    .data(years)
-    .enter()
-    .append("svg:a").attr("xlink:href", function (d) { return "#" + d })
-    .append("text")
-    .text(d => d)
-    .classed("year", true)
-    .attr("x", -10)
-    .attr("y", (d, i) => i * yGridSize)
-    .attr("text-decoration", "underline")
-    .style("text-anchor", "end")
-    .attr("transform", "translate(-6," + yGridSize / 1.5 + ")")
-    .attr("font-size", "10pt");
-
-svg.selectAll(".month")
-    .data(months)
-    .enter().append("text")
-    .text(d => d)
-    .classed("month", true)
-    .attr("x", (d, i) => i * xGridSize)
-    .attr("y", h - margin.bottom - margin.top / 2)
-    .style("text-anchor", "middle")
-    .attr("transform", "translate(" + xGridSize / 2 + ", -6)")
-    .attr("font-size", "10pt");
-
-svg.selectAll(".rectangle")
-    .data(data)
-    .enter().append("rect")
-    .attr("x", d => d.month * xGridSize)
-    .attr("y", d => d.year * yGridSize)
-    .attr("width", xGridSize)
-    .attr("height", yGridSize)
-    .attr("rx", 1)
-    .attr("ry", 1)
-    .attr("stroke-width", "2px")
-    .classed("rectangle", true)
-    .append("title")
-    .text(d => (d.value == 1) ? "1 post" : d.value + " posts");
-
-function draw() {
-    var styles = getComputedStyle(document.documentElement);
-    var brandColor = styles.getPropertyValue('--brand-color').trim();
-    var bgColor = styles.getPropertyValue('--background-color').trim();
-    var labelColor = styles.getPropertyValue('--grey-color').trim();
-
-    var dimColor = d3.color(brandColor);
-    dimColor.opacity = 0.2;
-
-    var color = d3.scaleSequential()
-        .domain([0.5, dataMax])
-        .interpolator(d3.interpolateRgb(String(dimColor), brandColor));
-
-    svg.selectAll(".year").attr("fill", labelColor);
-    svg.selectAll(".month").attr("fill", labelColor);
-    svg.selectAll(".rectangle")
-        .attr("fill", d => color(d.value))
-        .attr("stroke", bgColor);
+function append(parent, name, attrs, text) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", name);
+    Object.keys(attrs).forEach(function (key) { el.setAttribute(key, attrs[key]); });
+    if (text) el.textContent = text;
+    return parent.appendChild(el);
 }
 
-draw();
-window.addEventListener('themechange', draw);
+// Colors are CSS variables, so a theme change needs no redraw.
+var root = append(document.querySelector(".heatmap"), "svg", {
+    "preserveAspectRatio": "xMinYMin meet",
+    "viewBox": "0 0 " + w + " " + h,
+});
+var chart = append(root, "g", { "transform": "translate(" + margin.left + "," + margin.top + ")" });
+
+years.forEach(function (year, i) {
+    append(append(chart, "a", { "href": "#" + year }), "text", {
+        "class": "year",
+        "x": -10,
+        "y": i * yGridSize,
+        "text-decoration": "underline",
+        "transform": "translate(-6," + yGridSize / 1.5 + ")",
+        "font-size": "10pt",
+        "style": "text-anchor: end; fill: var(--grey-color)",
+    }, year);
+});
+
+months.forEach(function (month, i) {
+    append(chart, "text", {
+        "class": "month",
+        "x": i * xGridSize,
+        "y": h - margin.bottom - margin.top / 2,
+        "transform": "translate(" + xGridSize / 2 + ", -6)",
+        "font-size": "10pt",
+        "style": "text-anchor: middle; fill: var(--grey-color)",
+    }, month);
+});
+
+data.forEach(function (d) {
+    // Opacity runs from 0.2 to 1 as the count goes from 0.5 to the maximum.
+    var opacity = 0.2 + 0.8 * (d.value - 0.5) / (dataMax - 0.5);
+    var cell = append(chart, "rect", {
+        "class": "rectangle",
+        "x": d.month * xGridSize,
+        "y": d.year * yGridSize,
+        "width": xGridSize,
+        "height": yGridSize,
+        "rx": 1,
+        "ry": 1,
+        "stroke-width": "2px",
+        "style": "fill: var(--brand-color); fill-opacity: " + opacity + "; stroke: var(--background-color)",
+    });
+    append(cell, "title", {}, d.value === 1 ? "1 post" : d.value + " posts");
+});

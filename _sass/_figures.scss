@@ -34,7 +34,8 @@
 }
 
 .lr-fig-narrow .lr-fig-scroll {
-    max-width: 380px;
+    width: 100%; // reserves the space before the image loads
+    max-width: 360px;
     margin: 0 auto;
 }
 

@@ -47,6 +47,22 @@ jobs:
         run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
         env:
           JEKYLL_ENV: production
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Restore optimized images
+        uses: actions/cache@v6
+        with:
+          path: .cache/images
+          # File names contain a content hash, so an older cache is always safe to reuse.
+          key: images-${{ hashFiles('assets/**', 'scripts/config.mjs', 'scripts/images.mjs', 'scripts/markup.mjs', 'package-lock.json') }}
+          restore-keys: images-
+      - name: Optimize images
+        run: |
+          npm ci --omit=dev
+          node scripts/optimize-site.mjs
       - name: Upload artifact
         # Automatically uploads an artifact from the './_site' directory by default
         uses: actions/upload-pages-artifact@v5

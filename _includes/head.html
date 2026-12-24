@@ -13,9 +13,9 @@
     <meta property="og:description" content="{{ page.excerpt | strip_html | truncatewords:75 }}" />
 
     <link rel="icon" type="image/png" href="{{ '/favicon.png' | relative_url }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ '/assets/fonts/alice-latin.woff2' | relative_url }}">
     <link rel="stylesheet" href="{{ '/css/main.css' | relative_url }}">
     {% if page.content contains 'gallery-popup' or page.content contains 'single-image-popup' %}
-    <link rel="stylesheet" href="https://unpkg.com/photoswipe@5.4.4/dist/photoswipe.css">
     <link rel="stylesheet" href="{{ '/css/gallery.css' | relative_url }}">
     {% endif %}
     {% if page.is_404 %}
@@ -23,14 +23,8 @@
     {% endif %}
     <link rel="canonical" href="{{ page.url | replace:'index.html','' | prepend: site.baseurl | prepend: site.url }}">
     <link rel="alternate" type="application/atom+xml" title="{{ site.title }} — Atom Feed" href="{{ '/feed.xml' | relative_url }}">
-    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Alice&family=Arvo&display=swap"
-        as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript>
-        <link href="https://fonts.googleapis.com/css2?family=Alice&family=Arvo&display=swap"
-            rel="stylesheet">
-    </noscript>
-    {% unless page.is_404 %}
+    {% if page.content contains '\(' or page.content contains '\[' %}
     <script type="text/javascript" async
         src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-MML-AM_CHTML"> </script>
-    {% endunless %}
+    {% endif %}
 </head>

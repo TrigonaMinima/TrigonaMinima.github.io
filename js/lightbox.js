@@ -1,4 +1,4 @@
-import PhotoSwipeLightbox from 'https://unpkg.com/photoswipe@5.4.4/dist/photoswipe-lightbox.esm.js';
+import PhotoSwipeLightbox from './photoswipe/photoswipe-lightbox.esm.min.js';
 
 const FALLBACK_W = 1600;
 const FALLBACK_H = 1200;
@@ -9,14 +9,15 @@ function setup(selector) {
   const lb = new PhotoSwipeLightbox({
     gallery: selector,
     children: 'a',
-    pswpModule: () => import('https://unpkg.com/photoswipe@5.4.4/dist/photoswipe.esm.js'),
+    pswpModule: () => import('./photoswipe/photoswipe.esm.min.js'),
   });
 
   lb.addFilter('itemData', (itemData) => {
     const a = itemData.element;
     const img = a && a.querySelector('img');
-    const nw = img && img.naturalWidth;
-    const nh = img && img.naturalHeight;
+    // PhotoSwipe reads the real size from the link, where the build writes it. A plain `jekyll serve` has only the image.
+    const nw = itemData.width || (img && img.naturalWidth);
+    const nh = itemData.height || (img && img.naturalHeight);
     itemData.src    = a.getAttribute('href');
     itemData.width  = nw > 0 ? nw : FALLBACK_W;
     itemData.height = nh > 0 ? nh : FALLBACK_H;

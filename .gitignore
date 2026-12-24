@@ -6,3 +6,6 @@ Gemfile.lock
 .DS_Store
 .vscode
 .playwright-cli
+
+node_modules
+.cache

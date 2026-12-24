@@ -5,6 +5,7 @@
      {% if title != "" %}title="{{ title }}"{% endif %}
      aria-label="{% if title != "" %}{{ title | escape }}{% else %}Open image{% endif %}">
     <img src="{{ include.image_path | relative_url }}"
+         alt="{{ include.alt | escape }}"
          loading="lazy" decoding="async">
   </a>
   {% if title != "" %}

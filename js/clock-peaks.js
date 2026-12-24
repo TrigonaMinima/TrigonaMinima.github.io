@@ -2,7 +2,7 @@
 // Exact copy of `common.js`.
 const svgNS = "http://www.w3.org/2000/svg";
 let year, month, date, hour, minute, second, millisecond, hue; //numbers
-let timeFracs = [], time = [], sides = [];
+let timeFracs = [], time = [];
 let timeZoneName = "", monthStr = "", emoji = "", title = "", weekday = ""; //strings
 let randomColor = null;
 let darkMode = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -74,12 +74,8 @@ const getTime = () => {
     date = now.getDate();
     //get the week number this month
     const firstOfMonth = new Date(year, month, 1);
-    const lastOfMonth = new Date(year, month + 1, 0);
     const firstDay = (firstOfMonth.getDay() + 6) % 7; // Monday = 0
     const week = Math.floor((firstDay + date - 1) / 7);
-    const totalDays = lastOfMonth.getDate();
-    const weeksInMonth = Math.ceil((firstDay + totalDays) / 7);
-    sides = [9, 9, 11, weeksInMonth - 1, 6, 23, 5, 9, 5, 9];
     weekday = now.toLocaleString('en-US', { weekday: 'short' }); // Thu
     const wkday = (now.getDay() + 6) % 7; //Sun=6, Mon=0...
     hour = now.getHours();
@@ -120,7 +116,23 @@ const updatePeaks = (peaksSVG) => {
         const lightness = darkMode ? (20 + i * 10) : (100 - 20 - i * 10);
         createTriangle(timeFracs[i] % 1, width, 10 - i * 1.5, lightness, peaksSVG);
     }
-    requestAnimationFrame(() => updatePeaks(peaksSVG));
+};
+// Redraw only while the banner is on screen. The fastest peak moves about 17 px/s, so more frames show nothing new.
+const PEAK_FRAME_MS = 1000 / 17;
+const animatePeaks = (peaksSVG) => {
+    let frame = 0;
+    let drawn = -Infinity;
+    const tick = (now) => {
+        if (now - drawn >= PEAK_FRAME_MS) {
+            updatePeaks(peaksSVG);
+            drawn = now;
+        }
+        frame = requestAnimationFrame(tick);
+    };
+    new IntersectionObserver((entries) => {
+        cancelAnimationFrame(frame);
+        if (entries[entries.length - 1].isIntersecting) frame = requestAnimationFrame(tick);
+    }).observe(peaksSVG);
 };
 
 
@@ -175,9 +187,9 @@ if (col.startsWith("hsl(")) {
 const lightness = darkMode ? 70 : 30;
 col = `hsl(${hue}, 30%, ${lightness}%)`;
 document.querySelectorAll("svg.peaks").forEach(svg => {
-    updatePeaks(svg);
     svg.setAttribute("viewBox", "0 0 1000 10");
     svg.setAttribute("preserveAspectRatio", "none");
+    animatePeaks(svg);
 });
 
 

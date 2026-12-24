@@ -1,6 +1,6 @@
 title: Playground
 description: "Notes on engineering, personal finance, and everyday curiosity — by Shivam Rana"
-url: https://trigonaminima.github.io
+url: https://shivamrana.me
 paginate: 1500
 paginate_path: "/blog/page:num/"
 permalink: "/:year/:month/:title/"
@@ -40,4 +40,4 @@ lastfm_username: Shivamrana
 stackoverflow: trigonaminima
 linkdin_username: tminima
 
-exclude: ['vendor', 'CLAUDE.md']
+exclude: ['vendor', 'CLAUDE.md', 'TASKS.md', 'Makefile', 'Gemfile', 'Gemfile.lock', 'package.json', 'package-lock.json', 'eslint.config.mjs', 'tsconfig.json', 'node_modules', 'scripts', 'tests']

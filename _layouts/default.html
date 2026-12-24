@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 {% include head.html %}
 
@@ -10,12 +10,12 @@
 
   {% include header.html %}
 
-  <div class="page-content" id="main-content" tabindex="-1">
+  <main class="page-content" id="main-content" tabindex="-1">
     <div class="wrapper">
       {% unless page.is_404 %}<hr>{% endunless %}
       {{ content }}
     </div>
-  </div>
+  </main>
   <br>
   {% unless page.is_404 %}<a class="back-to-top" href="#skip-navigation-link">↑ Back to top</a>{% endunless %}
   {% include footer.html %}

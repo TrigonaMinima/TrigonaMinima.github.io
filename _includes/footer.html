@@ -8,7 +8,7 @@
       <div class="footer-col">
         <div class="icons">
           {% if site.github_username %}
-          <a class="icon-link" href="https://github.com/{{ site.github_username }}">
+          <a class="icon-link" aria-label="GitHub" href="https://github.com/{{ site.github_username }}">
             <span class="icon  icon--github">
               <svg viewBox="0 0 16 16">
                 <path fill="currentColor"
@@ -19,7 +19,7 @@
           {% endif %}
 
           {% if 1 %}
-          <a class="icon-link" href="https://stackoverflow.com/users/2650427">
+          <a class="icon-link" aria-label="Stack Overflow" href="https://stackoverflow.com/users/2650427">
             <span class="icon  icon--so">
               <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
                 y="0px" viewBox="0 0 120 120" style="enable-background:new 0 0 120 120;" xml:space="preserve">
@@ -43,7 +43,7 @@
           {% endif %}
 
           {% if site.lastfm_username %}
-          <a class="icon-link" href="https://last.fm/user/{{ site.lastfm_username }}">
+          <a class="icon-link" aria-label="Last.fm" href="https://last.fm/user/{{ site.lastfm_username }}">
             <span class="icon  icon--lastfm">
               <svg width="100%" height="100%" version="1.1" xmlns="http://www.w3.org/2000/svg"
                 xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100"
@@ -60,7 +60,7 @@
 
 
           {% if site.linkdin_username %}
-          <a class="icon-link" href="https://www.linkedin.com/in/{{ site.linkdin_username }}">
+          <a class="icon-link" aria-label="LinkedIn" href="https://www.linkedin.com/in/{{ site.linkdin_username }}">
             <span class="icon  icon--linkedin">
               <svg viewBox="0 50 512 512">
                 <path fill="#0077b5"
@@ -71,7 +71,7 @@
           {% endif %}
 
 
-          <a class="icon-link" href="{{ "/feed.xml" | prepend: site.baseurl }}">
+          <a class="icon-link" aria-label="RSS feed" href="{{ "/feed.xml" | prepend: site.baseurl }}">
             <span class="icon  icon--rss">
               <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="128px" height="128px" id="RSSicon"
                 viewBox="0 0 256 256">
