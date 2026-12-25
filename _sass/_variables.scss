@@ -22,6 +22,12 @@
   --icons-fg: #fff;
   --menu-icon-fill: #424242;
   --social-github-fill: #111111;
+  --map-land: #b5d6db;
+  --map-land-shade: #7fa9b0;
+  --map-sea: #f4f6f7;
+  --map-stroke: #fdfdfd;
+  --map-visited: #c8421a;
+  --map-visited-shade: #8a2b0d;
 }
 
 html[data-theme="dark"] {
@@ -43,6 +49,12 @@ html[data-theme="dark"] {
   --icons-fg: #121212;
   --menu-icon-fill: #c8c8c8;
   --social-github-fill: #e8e8e8;
+  --map-land: #2f5560;
+  --map-land-shade: #1c353c;
+  --map-sea: #1a1d20;
+  --map-stroke: #121212;
+  --map-visited: #ff8a4c;
+  --map-visited-shade: #b04e1c;
 }
 
 /*

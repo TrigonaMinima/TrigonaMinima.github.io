@@ -29,6 +29,12 @@ describe('layout numbers', () => {
     expect(config.layout.contentWidth).toBe(outer - 2 * unit);
   });
 
+  // The globe script picks the view at the width where the styles hold the globe box.
+  it('should_use_the_phone_breakpoint_in_the_globe_script', () => {
+    const phone = pixels('_sass/_variables.scss', /\$on-palm:\s*(\d+)px/);
+    expect(pixels(config.map.globe.script, /SMALL = "\(max-width: (\d+)px\)"/)).toBe(phone);
+  });
+
   it('should_match_the_column_breakpoint', () => {
     expect(config.layout.columnBreakpoint).toBe(pixels('_sass/_variables.scss', /\$small:\s*(\d+)px/));
   });

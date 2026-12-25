@@ -1,0 +1,307 @@
+/* World map on the travel page. Markup: _includes/world-map.html. Script: js/travel-map.js. */
+
+.travel-map {
+  position: relative;
+  margin: 1.5em 0;
+
+  .world-shape {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible; /* a raised country near the top edge stays whole */
+    stroke: var(--map-stroke);
+    stroke-width: 0.5; /* in viewBox units, so it scales with the map */
+    stroke-linejoin: round;
+  }
+
+  .land {
+    fill: var(--map-land);
+  }
+
+  .visited-countries {
+    fill: var(--map-visited);
+  }
+
+  .visited {
+    cursor: pointer;
+  }
+
+  .visited:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+  }
+
+  /* Two copies of the active country. The side stays put, the top moves up: a raised block. */
+  use {
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .lift-side {
+    fill: var(--map-visited-shade);
+    stroke: var(--map-visited-shade);
+    visibility: hidden;
+  }
+
+  .lift-top {
+    fill: var(--map-visited);
+    transition: transform 0.18s ease-out;
+  }
+
+  // The raised country is one that is not yet visited.
+  &.is-todo .lift-side {
+    fill: var(--map-land-shade);
+    stroke: var(--map-land-shade);
+  }
+
+  &.is-todo .lift-top {
+    fill: var(--map-land);
+  }
+
+  &.is-raised .lift-side {
+    visibility: visible;
+  }
+
+  &.is-raised .lift-top {
+    transform: translateY(-5px) scale(1.04);
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+  }
+
+  .map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4em 1.5em;
+    margin: 1em 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85em;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+    }
+
+    .swatch {
+      width: 0.9em;
+      height: 0.9em;
+      border-radius: 2px;
+    }
+
+    .swatch-visited {
+      background-color: var(--map-visited);
+    }
+
+    .swatch-todo {
+      background-color: var(--map-land);
+    }
+  }
+
+  .globe-spin[hidden] {
+    display: none;
+  }
+
+  .globe-spin {
+    display: block;
+    margin: 1em auto 0;
+    min-width: 4.5em;
+    height: 2.25em;
+    padding: 0 0.9em;
+    border: 1px solid currentColor;
+    border-radius: 1.2em;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .map-note:empty {
+    display: none;
+  }
+
+  .globe-sea {
+    display: none;
+    fill: var(--map-sea);
+    stroke: var(--map-land);
+    stroke-width: 1;
+  }
+
+  &.is-globe {
+    .world-shape {
+      max-width: 30rem;
+      margin: 0 auto;
+      cursor: grab;
+      // A sideways drag turns the globe. An up or down drag still scrolls the page.
+      touch-action: pan-y;
+    }
+
+    &.is-dragging .world-shape {
+      cursor: grabbing;
+    }
+
+    .globe-sea {
+      display: inline;
+    }
+
+    // The flat shapes do not fit the globe. They hide until the globe data comes.
+    &.globe-loading .land,
+    &.globe-loading .visited-countries {
+      visibility: hidden;
+    }
+
+    // A lift looks wrong on a sphere. The other visited countries fade, so the chosen one stands out.
+    .lift-side {
+      display: none;
+    }
+
+    .visited-countries {
+      transition: opacity 0.18s ease-out;
+    }
+
+    &.is-raised:not(.is-todo) .visited-countries {
+      opacity: 0.35;
+    }
+
+    .lift-top {
+      stroke: var(--text-color);
+      stroke-width: 1.25;
+      transform: none;
+      filter: none;
+    }
+  }
+
+  // A small screen shows the globe. These hold its square box and the row of its button
+  // before the script runs, so nothing below the map moves when the globe comes.
+  // Without scripts the flat map stays, and so it does when the globe data fails to load.
+  @media (max-width: $on-palm) and (scripting: enabled) {
+    &:not(.globe-failed) {
+      .world-shape {
+        aspect-ratio: 1;
+        max-width: 30rem;
+        margin: 0 auto;
+      }
+
+      &:not(.is-globe) .land,
+      &:not(.is-globe) .visited-countries {
+        visibility: hidden;
+      }
+
+      .globe-spin[hidden] {
+        display: block;
+        visibility: hidden;
+      }
+    }
+  }
+}
+
+.map-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0.2em 0.6em;
+  border-radius: 0.3em;
+  background: var(--text-color);
+  color: var(--background-color);
+  font-size: 0.8em;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+
+  .is-raised & {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travel-map .visited-countries,
+  .travel-map .lift-top,
+  .map-label {
+    transition: none;
+  }
+}
+
+/* Country view: a popup with the states of one country. */
+
+.country-dialog {
+  width: min(92vw, 40rem);
+  max-height: 92vh;
+  padding: 0;
+  border: 1px solid var(--map-land);
+  border-radius: 0.5em;
+  background: var(--background-color);
+  color: var(--text-color);
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+  }
+}
+
+.country-view {
+  padding: 1em 1.25em 1.25em;
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.3em;
+  }
+
+  .country-close {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-right: -0.6em;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 1.6em;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--map-land);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--text-color);
+    }
+  }
+
+  .country-note {
+    min-height: 1.4em;
+    margin: 0.2em 0 0.8em;
+    font-size: 0.85em;
+    line-height: 1.4;
+  }
+}
+
+.country-shape {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 65vh;
+  fill: var(--map-land);
+  stroke: var(--background-color);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+
+  .visited-state {
+    fill: var(--map-visited);
+  }
+
+  path:hover {
+    opacity: 0.7;
+  }
+}

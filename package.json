@@ -17,17 +17,22 @@
     "@playwright/test": "1.66.1",
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",
+    "@types/d3-geo": "3.1.1",
+    "@types/geojson": "7946.0.16",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "axe-core": "4.14.1",
+    "d3-geo": "3.1.2",
     "domhandler": "6.0.1",
     "eslint": "10.17.0",
     "fast-check": "5.0.1",
     "globals": "17.15.1",
     "lighthouse": "13.9.1",
+    "mapshaper": "0.8.31",
     "photoswipe": "5.4.4",
     "typescript": "7.1.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "overrides": {
     "@stryker-mutator/core": {

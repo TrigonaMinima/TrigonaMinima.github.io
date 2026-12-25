@@ -1,0 +1,29 @@
+# Countries on the world map at /travel/.
+# Use ISO 3166-1 alpha-2 codes. After you add a country, run `make map` to make its state map.
+visited:
+  - IN # India
+  - BT # Bhutan
+  - AE # United Arab Emirates
+  - GB # United Kingdom
+
+# Visited states, by country. A click on a country opens its map with these states filled.
+# Use the ids in assets/maps/<country>.json, for example IN-HP. `make map` rejects an unknown id.
+states:
+  IN:
+    - IN-DL # Delhi
+    - IN-KA # Karnataka
+    - IN-GA # Goa
+    - IN-MH # Maharashtra
+    - IN-KL # Kerala
+    - IN-TN # Tamil Nadu
+    - IN-AS # Assam
+    - IN-RJ # Rajasthan
+    - IN-JK # Jammu and Kashmir
+    - IN-AN # Andaman and Nicobar Islands
+  BT: []
+  AE:
+    - AE-DU # Dubai
+    - AE-SH # Sharjah
+  GB:
+    - GB-ENG # England
+    - GB-SCT # Scotland

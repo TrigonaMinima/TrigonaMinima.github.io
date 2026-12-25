@@ -31,3 +31,19 @@ describe.each(['light', 'dark'])('%s theme text', (theme) => {
     expect(ratio(color(theme, text), color(theme, bg))).toBeGreaterThanOrEqual(config.contrast.minimum);
   });
 });
+
+// Map fills are graphics, not text, so WCAG 1.4.11 asks for 3:1.
+describe.each(['light', 'dark'])('%s theme map', (theme) => {
+  it.each(['map-land', 'background-color', 'map-sea'])('should_tell_a_visited_country_from_%s', (other) => {
+    expect(ratio(color(theme, 'map-visited'), color(theme, other))).toBeGreaterThanOrEqual(config.contrast.graphic);
+  });
+
+  it('should_tell_the_side_of_a_raised_country_from_its_top', () => {
+    expect(ratio(color(theme, 'map-land'), color(theme, 'map-land-shade'))).toBeGreaterThanOrEqual(config.contrast.tint);
+  });
+
+  // A country that is not yet visited has a color of its own. It must not melt into the page or the sea.
+  it.each(['background-color', 'map-sea'])('should_tell_a_country_not_yet_visited_from_%s', (other) => {
+    expect(ratio(color(theme, 'map-land'), color(theme, other))).toBeGreaterThanOrEqual(config.contrast.tint);
+  });
+});

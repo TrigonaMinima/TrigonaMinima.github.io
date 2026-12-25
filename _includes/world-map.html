@@ -1,0 +1,47 @@
+{%- comment -%}
+  World map for the travel page. Countries come from _data/world_map.json (`make map`).
+  Visited codes come from _data/travel.yml. Visited paths come last, so they draw on top.
+  Paths take their fill from the group, so the two <use> copies can take another fill.
+  A click on a visited country opens its state map from assets/maps (js/travel-map.js).
+{%- endcomment -%}
+{%- assign map = site.data.world_map -%}
+{%- assign visited = site.data.travel.visited -%}
+<div class="travel-map" data-maps="{{ '/assets/maps/' | relative_url }}">
+{%- comment %} A small screen shows a globe in place of the flat map (js/travel-globe.js). {% endcomment %}
+<p class="map-note" role="status"></p>
+<svg class="world-shape" viewBox="0 0 {{ map.width }} {{ map.height }}" role="group" aria-label="World map. The countries I have visited are filled.">
+<g class="land" aria-hidden="true">
+{%- for country in map.countries -%}{%- unless visited contains country.id %}
+<path id="country-{{ country.id }}" data-id="{{ country.id }}" data-name="{{ country.name | escape }}" d="{{ country.d }}"/>
+{%- endunless -%}{%- endfor %}
+</g>
+<g class="visited-countries">
+{%- for country in map.countries -%}{%- if visited contains country.id %}
+<path class="visited" id="country-{{ country.id }}" role="button" aria-label="{{ country.name | escape }}" tabindex="0" data-states="{{ site.data.travel.states[country.id] | join: ' ' }}" d="{{ country.d }}"/>
+{%- endif -%}{%- endfor %}
+</g>
+<use class="lift-side" aria-hidden="true"/>
+<use class="lift-top" aria-hidden="true"/>
+</svg>
+<button type="button" class="globe-spin" hidden>Pause</button>
+{%- capture legend %}
+<ul class="map-legend">
+<li><span class="swatch swatch-visited" aria-hidden="true"></span>Visited</li>
+<li><span class="swatch swatch-todo" aria-hidden="true"></span>Not yet visited</li>
+</ul>
+{%- endcapture %}
+{{ legend }}<p class="map-label" aria-hidden="true"></p>
+<dialog class="country-dialog" aria-labelledby="country-title">
+<div class="country-view">
+<header>
+<h2 id="country-title"></h2>
+<button type="button" class="country-close" aria-label="Close">&times;</button>
+</header>
+<p class="country-note" aria-live="polite"></p>
+<svg class="country-shape" role="group" aria-labelledby="country-title"></svg>
+{{ legend }}</div>
+</dialog>
+</div>
+{%- comment %} The globe script comes first: on focus it turns the globe before the map script measures the country. {% endcomment %}
+<script src="{{ '/js/travel-globe.js' | relative_url }}" defer></script>
+<script src="{{ '/js/travel-map.js' | relative_url }}" defer></script>

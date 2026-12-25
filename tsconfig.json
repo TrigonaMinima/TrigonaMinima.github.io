@@ -10,5 +10,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["scripts/*.mjs"]
+  "include": ["scripts/*.mjs", "scripts/*.d.ts"]
 }

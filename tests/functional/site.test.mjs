@@ -1,6 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { config } from '../../scripts/config.mjs';
 import { select, textContent } from '../../scripts/dom.mjs';
 import { localPath } from '../../scripts/markup.mjs';
@@ -95,5 +96,133 @@ describe('built pages', () => {
   it('should_not_publish_build_tooling', () => {
     const leaked = ['package.json', 'scripts', 'tests', 'Makefile', 'node_modules', 'TASKS.md'];
     expect(leaked.filter((f) => existsSync(path.join(config.siteDir, f)))).toEqual([]);
+  });
+});
+
+describe('travel page', () => {
+  const travel = builtPage('travel/index.html');
+  const visited = () => travel.$('.travel-map path.visited');
+  const { visited: wanted, states } = parse(readFileSync(config.map.travelPath, 'utf8'));
+  const worldMap = JSON.parse(readFileSync(config.map.outPath, 'utf8'));
+
+  it('should_read_the_visited_list', () => {
+    expect(wanted).toContain('IN');
+  });
+
+  it('should_show_one_world_map', () => {
+    expect(travel.$('.travel-map svg.world-shape')).toHaveLength(1);
+  });
+
+  // A code that the map does not have would otherwise vanish without a word.
+  it('should_fill_every_visited_country', () => {
+    expect(visited().map((p) => p.attribs.id).sort()).toEqual(wanted.map((code) => `country-${code}`).sort());
+  });
+
+  it('should_name_every_visited_country', () => {
+    const names = wanted.map((code) => worldMap.countries.find((c) => c.id === code)?.name);
+    expect(visited().map((p) => p.attribs['aria-label']).sort()).toEqual(names.sort());
+  });
+
+  it('should_let_the_keyboard_reach_every_visited_country', () => {
+    expect(visited().filter((p) => p.attribs.tabindex !== '0')).toEqual([]);
+  });
+
+  it('should_keep_other_countries_out_of_the_tab_order', () => {
+    expect(travel.$('.travel-map path:not(.visited)[tabindex]')).toEqual([]);
+  });
+
+  it('should_drop_the_google_world_map', () => {
+    expect(travel.$('iframe[src*="1yWIZRrUPpPzGsIVb9ynq4EwdVlErjtoC"]')).toEqual([]);
+  });
+
+  it('should_have_no_embedded_google_map', () => {
+    expect(travel.$('iframe')).toEqual([]);
+  });
+
+  it('should_have_no_india_section', () => {
+    expect(travel.$('h1, h2').map((h) => textContent(h).trim())).not.toContain('India');
+  });
+
+  it('should_make_every_visited_country_a_button', () => {
+    expect(visited().filter((p) => p.attribs.role !== 'button')).toEqual([]);
+  });
+
+  it('should_ship_a_state_map_for_every_visited_country', () => {
+    const missing = wanted.filter((code) => !existsSync(path.join(config.siteDir, config.map.states.outDir, `${code}.json`)));
+    expect(missing).toEqual([]);
+  });
+
+  it('should_tell_the_page_where_the_state_maps_are', () => {
+    expect(travel.$('.travel-map')[0].attribs['data-maps']).toBe(`/${config.map.states.outDir}/`);
+  });
+
+  it('should_pass_the_visited_states_of_each_country_to_the_page', () => {
+    const passed = Object.fromEntries(visited().map((p) => [p.attribs.id.slice(-2), (p.attribs['data-states'] ?? '').split(' ').filter(Boolean)]));
+    expect(passed).toEqual(Object.fromEntries(wanted.map((code) => [code, states?.[code] ?? []])));
+  });
+
+  it('should_have_travel_as_its_only_heading', () => {
+    expect(travel.$('h1, h2').filter((h) => h.attribs.id !== 'country-title').map((h) => textContent(h).trim())).toEqual(['Travel']);
+  });
+
+  it('should_use_the_short_name_in_the_menu_too', () => {
+    expect(textContent(travel.$('html')[0])).not.toContain('Travelogue');
+  });
+
+  it('should_have_no_intro_text', () => {
+    expect(textContent(travel.$('body')[0])).not.toContain('wishlist');
+  });
+
+  it('should_put_the_globe_button_after_the_map', () => {
+    expect(travel.$('.travel-map svg.world-shape + button.globe-spin')).toHaveLength(1);
+  });
+
+  it('should_name_every_country_that_is_not_visited', () => {
+    expect(travel.$('.travel-map .land path').filter((p) => !p.attribs['data-name'] || p.attribs.id !== `country-${p.attribs['data-id']}`)).toEqual([]);
+  });
+
+  it('should_have_a_legend_for_the_two_fills', () => {
+    expect(travel.$('.travel-map > .map-legend li').map((li) => textContent(li).trim())).toEqual(['Visited', 'Not yet visited']);
+  });
+
+  it('should_have_the_same_legend_in_the_country_popup', () => {
+    expect(travel.$('.country-dialog .map-legend li').map((li) => textContent(li).trim())).toEqual(['Visited', 'Not yet visited']);
+  });
+
+  it('should_have_no_view_switch', () => {
+    expect(travel.$('.travel-map input')).toEqual([]);
+  });
+
+  it('should_hide_the_globe_button_until_the_globe_shows', () => {
+    expect('hidden' in travel.$('.travel-map button.globe-spin')[0].attribs).toBe(true);
+  });
+
+  // The flat map is most of the page. A phone downloads it and then shows the globe.
+  it('should_keep_the_page_inside_its_size_budget', () => {
+    expect(readFileSync(path.join(config.siteDir, 'travel/index.html')).length).toBeLessThanOrEqual(config.map.pageMaxBytes);
+  });
+
+  it('should_ship_the_globe_data', () => {
+    expect(existsSync(path.join(config.siteDir, config.map.globe.outPath))).toBe(true);
+  });
+
+  it('should_load_the_globe_script', () => {
+    expect(travel.$(`script[src="/${config.map.globe.script}"][defer]`)).toHaveLength(1);
+  });
+
+  it('should_have_a_button_that_stops_the_globe', () => {
+    expect(textContent(travel.$('.travel-map button.globe-spin')[0]).trim()).toBe('Pause');
+  });
+
+  it('should_have_a_place_for_a_globe_error', () => {
+    expect(travel.$('.travel-map .map-note[role=status]')).toHaveLength(1);
+  });
+
+  it('should_have_one_popup_for_the_country_view', () => {
+    expect(travel.$('dialog.country-dialog')).toHaveLength(1);
+  });
+
+  it('should_give_the_close_button_a_name', () => {
+    expect(accessibleName(travel.$('.country-view button.country-close')[0])).toBe('Close');
   });
 });
